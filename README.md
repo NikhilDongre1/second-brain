@@ -2,13 +2,13 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 0.1 — project foundation.** No database, auth, LLM, or owner UI yet.
+Status: **Batch 0.2 — config, database, health check.** Database connectivity is in place. No auth, LLM, facts, or owner UI yet.
 
 ## Stack
 
 - Next.js 16 (App Router), React 19, TypeScript strict
-- Postgres on Neon, Drizzle ORM (Phase 0.2+)
-- Zod for validation
+- Postgres on Neon, Drizzle ORM
+- Zod for input and environment validation
 - Vitest for tests, ESLint + Prettier for quality
 - Vercel for deployment (Phase 10)
 
@@ -20,17 +20,40 @@ Requires Node `>=22.12` (see `.nvmrc`).
 npm install
 ```
 
-Copy `.env.example` to `.env` and fill in values as batches need them:
+Copy `.env.example` to `.env` and set the two Neon connection strings:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
+- `DATABASE_URL` — pooled connection string (app runtime).
+- `DATABASE_URL_UNPOOLED` — direct connection string (migrations).
+
+The database layer fails fast if `DATABASE_URL` is missing or malformed. Never commit `.env`.
+
 ```bash
 npm run dev
 ```
 
-The app runs at `http://localhost:3000`.
+The app runs at `http://localhost:3000`. Health check:
+
+```bash
+curl http://localhost:3000/api/v1/health
+```
+
+A healthy response is `{"status":"ok","checks":{"database":"ok"}}`; a database failure returns `503` with `{"status":"error","checks":{"database":"down"}}`.
+
+## Database
+
+Schema tables start in Phase 1.1. The migration workflow is already wired:
+
+```bash
+npm run db:generate
+npm run db:migrate
+npm run db:studio
+```
+
+Migrations are written to `drizzle/` and are committed. The health integration test pings the real database when `DATABASE_URL` is set and skips otherwise.
 
 ## Scripts
 
@@ -44,6 +67,9 @@ The app runs at `http://localhost:3000`.
 | `npm run typecheck`    | Generate Next.js route types and run `tsc --noEmit` |
 | `npm run test`         | Vitest (single run)                                 |
 | `npm run test:watch`   | Vitest in watch mode                                |
+| `npm run db:generate`  | Generate a Drizzle migration                        |
+| `npm run db:migrate`   | Apply Drizzle migrations                            |
+| `npm run db:studio`    | Open Drizzle Studio                                 |
 | `npm run format`       | Prettier write                                      |
 | `npm run format:check` | Prettier check                                      |
 
