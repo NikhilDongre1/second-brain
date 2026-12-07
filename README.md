@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 1.1 — facts schema and repository.** The facts table and repository are in place. No auth, LLM, retrieval, or owner UI yet.
+Status: **Batch 1.2 — fact rules.** Pure quality-gate, duplicate, and supersede rules are in place. No auth, LLM, retrieval, or owner UI yet.
 
 ## Stack
 
@@ -54,6 +54,10 @@ npm run db:studio
 ```
 
 Migrations are written to `drizzle/` and are committed. Database integration tests run when `DATABASE_URL` is set and the host resolves; otherwise they skip with a warning.
+
+## Fact rules
+
+Pure rules live in `src/core/facts/rules.ts`; thresholds live in `src/lib/config.ts`. The quality gate maps importance and confidence to active, pending, or rejected. Duplicate checks normalize exact text, and supersede patches are applied explicitly by the caller.
 
 ## Scripts
 
