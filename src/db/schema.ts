@@ -1,2 +1,67 @@
-// Tables are added in Phase 1.1 (facts, documents, api_keys).
-export {};
+import { sql } from 'drizzle-orm';
+import {
+  type AnyPgColumn,
+  check,
+  customType,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const tsvector = customType<{ data: string }>({
+  dataType() {
+    return 'tsvector';
+  },
+});
+
+export const factSourceType = pgEnum('fact_source_type', ['chat', 'document']);
+export const factVisibility = pgEnum('fact_visibility', ['private', 'public']);
+export const factStatus = pgEnum('fact_status', ['pending', 'active', 'superseded', 'rejected']);
+
+export const facts = pgTable(
+  'facts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    text: text('text').notNull(),
+    sourceType: factSourceType('source_type').notNull(),
+    sourceRef: text('source_ref'),
+    visibility: factVisibility('visibility').notNull().default('private'),
+    importance: integer('importance').notNull(),
+    confidence: real('confidence').notNull(),
+    reason: text('reason'),
+    status: factStatus('status').notNull().default('pending'),
+    supersededBy: uuid('superseded_by').references((): AnyPgColumn => facts.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    useCount: integer('use_count').notNull().default(0),
+    search: tsvector('search')
+      .generatedAlwaysAs(sql`to_tsvector('english', ${sql.identifier('text')})`)
+      .notNull(),
+  },
+  (table) => [
+    index('facts_status_created_at_idx').on(table.status, table.createdAt),
+    index('facts_visibility_created_at_idx').on(table.visibility, table.createdAt),
+    index('facts_created_at_idx').on(table.createdAt),
+    index('facts_search_idx').using('gin', table.search),
+    check('facts_importance_check', sql`${table.importance} between 1 and 5`),
+    check('facts_confidence_check', sql`${table.confidence} >= 0 and ${table.confidence} <= 1`),
+    check('facts_use_count_check', sql`${table.useCount} >= 0`),
+  ],
+);
+
+export type Fact = typeof facts.$inferSelect;
+export type NewFact = typeof facts.$inferInsert;
+export type FactSourceType = (typeof factSourceType.enumValues)[number];
+export type FactVisibility = (typeof factVisibility.enumValues)[number];
+export type FactStatus = (typeof factStatus.enumValues)[number];

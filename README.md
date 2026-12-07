@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 0.2 — config, database, health check.** Database connectivity is in place. No auth, LLM, facts, or owner UI yet.
+Status: **Batch 1.1 — facts schema and repository.** The facts table and repository are in place. No auth, LLM, retrieval, or owner UI yet.
 
 ## Stack
 
@@ -45,7 +45,7 @@ A healthy response is `{"status":"ok","checks":{"database":"ok"}}`; a database f
 
 ## Database
 
-Schema tables start in Phase 1.1. The migration workflow is already wired:
+The `facts` table is defined in `src/db/schema.ts`; its repository lives in `src/db/facts.ts`. Migration workflow:
 
 ```bash
 npm run db:generate
@@ -53,7 +53,7 @@ npm run db:migrate
 npm run db:studio
 ```
 
-Migrations are written to `drizzle/` and are committed. The health integration test pings the real database when `DATABASE_URL` is set and skips otherwise.
+Migrations are written to `drizzle/` and are committed. Database integration tests run when `DATABASE_URL` is set and the host resolves; otherwise they skip with a warning.
 
 ## Scripts
 
