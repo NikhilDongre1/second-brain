@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 1.2 — fact rules.** Pure quality-gate, duplicate, and supersede rules are in place. No auth, LLM, retrieval, or owner UI yet.
+Status: **Batch 1.3 — fact service.** The facts service applies the rules and repository with explicit outcomes. No auth, LLM, retrieval, or owner UI yet.
 
 ## Stack
 
@@ -58,6 +58,10 @@ Migrations are written to `drizzle/` and are committed. Database integration tes
 ## Fact rules
 
 Pure rules live in `src/core/facts/rules.ts`; thresholds live in `src/lib/config.ts`. The quality gate maps importance and confidence to active, pending, or rejected. Duplicate checks normalize exact text, and supersede patches are applied explicitly by the caller.
+
+## Fact service
+
+`src/core/facts/service.ts` validates inputs, applies the rules, and coordinates repository writes. It returns explicit outcomes for duplicates and invalid state transitions. Routes and the LLM are not wired yet.
 
 ## Scripts
 

@@ -121,6 +121,17 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
     expect(pendingIds).not.toContain(activePublic.id);
   });
 
+  it('lists fact texts by status', async () => {
+    const active = await create({ text: 'text lookup active', status: 'active' });
+    const rejected = await create({ text: 'text lookup rejected', status: 'rejected' });
+
+    const texts = await repository.listFactTextsByStatuses(['active']);
+
+    expect(texts).toContain(active.text);
+    expect(texts).not.toContain(rejected.text);
+    await expect(repository.listFactTextsByStatuses([])).resolves.toEqual([]);
+  });
+
   it('updates mutable fields and refreshes updated_at', async () => {
     const fact = await create({ text: 'before update' });
     await sleep(10);
