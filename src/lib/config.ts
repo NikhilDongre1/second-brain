@@ -3,6 +3,13 @@ export const config = {
     defaultLimit: 20,
     maxLimit: 100,
   },
+  auth: {
+    sessionTtlSeconds: 7 * 24 * 60 * 60,
+    loginRateLimit: {
+      maxAttempts: 5,
+      windowSeconds: 15 * 60,
+    },
+  },
   facts: {
     qualityGate: {
       active: {

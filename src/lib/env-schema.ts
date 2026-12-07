@@ -3,6 +3,12 @@ import { z } from 'zod';
 export const runtimeEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.url(),
+  OWNER_PASSWORD_HASH: z
+    .string()
+    .regex(/^scrypt\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/, 'Expected a scrypt hash'),
+  SESSION_SECRET: z.string().min(32, 'Expected at least 32 characters'),
+  UPSTASH_REDIS_REST_URL: z.url(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
 });
 
 export const migrationEnvSchema = z.object({
