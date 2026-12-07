@@ -3,15 +3,17 @@ import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { db } from '@/db/client';
-import { createFact, getFactById, listFacts, setFactStatus, updateFact } from '@/db/facts';
-import { facts, type Fact, type NewFact } from '@/db/schema';
+import type { Fact, NewFact } from '@/db/schema';
 
 import { databaseAvailable } from '../helpers/database';
 
 const sourceRef = `test-${randomUUID()}`;
+
+let repository!: typeof import('@/db/facts');
+let database!: (typeof import('@/db/client'))['db'];
+let factsTable!: (typeof import('@/db/schema'))['facts'];
 
 const baseInput: NewFact = {
   text: 'Test fact',
@@ -23,7 +25,7 @@ const baseInput: NewFact = {
 };
 
 async function create(overrides: Partial<NewFact> = {}): Promise<Fact> {
-  return createFact({ ...baseInput, ...overrides });
+  return repository.createFact({ ...baseInput, ...overrides });
 }
 
 function sleep(ms: number): Promise<void> {
@@ -31,8 +33,20 @@ function sleep(ms: number): Promise<void> {
 }
 
 describe.skipIf(!databaseAvailable)('facts repository', () => {
+  beforeAll(async () => {
+    const [clientModule, repositoryModule, schemaModule] = await Promise.all([
+      import('@/db/client'),
+      import('@/db/facts'),
+      import('@/db/schema'),
+    ]);
+
+    database = clientModule.db;
+    repository = repositoryModule;
+    factsTable = schemaModule.facts;
+  });
+
   afterAll(async () => {
-    await db.delete(facts).where(eq(facts.sourceRef, sourceRef));
+    await database.delete(factsTable).where(eq(factsTable.sourceRef, sourceRef));
   });
 
   it('creates a fact with defaults', async () => {
@@ -57,8 +71,8 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
   it('gets a fact by id and returns null when missing', async () => {
     const fact = await create();
 
-    await expect(getFactById(fact.id)).resolves.toEqual(fact);
-    await expect(getFactById(randomUUID())).resolves.toBeNull();
+    await expect(repository.getFactById(fact.id)).resolves.toEqual(fact);
+    await expect(repository.getFactById(randomUUID())).resolves.toBeNull();
   });
 
   it('lists newest facts first with pagination', async () => {
@@ -68,12 +82,12 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
     await sleep(10);
     const third = await create({ text: 'pagination third' });
 
-    const firstPage = await listFacts({ limit: 2 });
+    const firstPage = await repository.listFacts({ limit: 2 });
 
     expect(firstPage.items.map((fact) => fact.id)).toEqual([third.id, second.id]);
     expect(firstPage.total).toBeGreaterThanOrEqual(3);
 
-    const secondPage = await listFacts({ limit: 2, offset: 2 });
+    const secondPage = await repository.listFacts({ limit: 2, offset: 2 });
 
     expect(secondPage.items[0]?.id).toBe(first.id);
   });
@@ -86,7 +100,7 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
     });
     const pendingPrivate = await create({ text: 'filter pending private' });
 
-    const activePage = await listFacts({
+    const activePage = await repository.listFacts({
       status: 'active',
       visibility: 'public',
       limit: 100,
@@ -96,7 +110,7 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
     expect(activeIds).toContain(activePublic.id);
     expect(activeIds).not.toContain(pendingPrivate.id);
 
-    const pendingPage = await listFacts({
+    const pendingPage = await repository.listFacts({
       status: 'pending',
       visibility: 'private',
       limit: 100,
@@ -111,7 +125,7 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
     const fact = await create({ text: 'before update' });
     await sleep(10);
 
-    const updated = await updateFact(fact.id, {
+    const updated = await repository.updateFact(fact.id, {
       text: 'after update',
       importance: 5,
       visibility: 'public',
@@ -128,24 +142,24 @@ describe.skipIf(!databaseAvailable)('facts repository', () => {
     expect(updated.reason).toBe('updated reason');
     expect(updated.updatedAt.getTime()).toBeGreaterThan(fact.updatedAt.getTime());
 
-    await expect(updateFact(randomUUID(), { text: 'missing' })).resolves.toBeNull();
+    await expect(repository.updateFact(randomUUID(), { text: 'missing' })).resolves.toBeNull();
   });
 
   it('sets status and superseded_by', async () => {
     const original = await create({ text: 'original fact', status: 'active' });
     const replacement = await create({ text: 'replacement fact', status: 'active' });
 
-    const superseded = await setFactStatus(original.id, 'superseded', replacement.id);
+    const superseded = await repository.setFactStatus(original.id, 'superseded', replacement.id);
 
     expect(superseded?.status).toBe('superseded');
     expect(superseded?.supersededBy).toBe(replacement.id);
 
-    const reactivated = await setFactStatus(original.id, 'active');
+    const reactivated = await repository.setFactStatus(original.id, 'active');
 
     expect(reactivated?.status).toBe('active');
     expect(reactivated?.supersededBy).toBeNull();
 
-    await expect(setFactStatus(randomUUID(), 'active')).resolves.toBeNull();
+    await expect(repository.setFactStatus(randomUUID(), 'active')).resolves.toBeNull();
   });
 
   it('enforces importance and confidence checks', async () => {
