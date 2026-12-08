@@ -10,6 +10,7 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -22,6 +23,7 @@ const tsvector = customType<{ data: string }>({
 export const factSourceType = pgEnum('fact_source_type', ['chat', 'document']);
 export const factVisibility = pgEnum('fact_visibility', ['private', 'public']);
 export const factStatus = pgEnum('fact_status', ['pending', 'active', 'superseded', 'rejected']);
+export const apiKeyScope = pgEnum('api_key_scope', ['ask']);
 
 export const facts = pgTable(
   'facts',
@@ -60,8 +62,28 @@ export const facts = pgTable(
   ],
 );
 
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    keyHash: text('key_hash').notNull(),
+    scope: apiKeyScope('scope').notNull().default('ask'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('api_keys_key_hash_idx').on(table.keyHash),
+    index('api_keys_created_at_idx').on(table.createdAt),
+  ],
+);
+
 export type Fact = typeof facts.$inferSelect;
 export type NewFact = typeof facts.$inferInsert;
 export type FactSourceType = (typeof factSourceType.enumValues)[number];
 export type FactVisibility = (typeof factVisibility.enumValues)[number];
 export type FactStatus = (typeof factStatus.enumValues)[number];
+export type ApiKey = typeof apiKeys.$inferSelect;
+export type NewApiKey = typeof apiKeys.$inferInsert;
+export type ApiKeyScope = (typeof apiKeyScope.enumValues)[number];

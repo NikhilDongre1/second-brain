@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 2.1 — owner login.** Owner login, signed session cookies, logout, and login rate limiting are in place. No API keys, LLM, retrieval, or owner UI yet.
+Status: **Batch 2.2 — owner API keys.** Owner login, signed session cookies, logout, login rate limiting, and owner-managed API keys are in place. No LLM, retrieval, ask answering, or owner UI yet.
 
 ## Stack
 
@@ -71,9 +71,15 @@ Login attempts are limited to 5 per 15 minutes per IP. The owner session is a si
 
 Owner routes call `requireOwner(request)` from `src/auth/owner.ts`.
 
+## API keys
+
+Owner-managed keys are created with `POST /api/v1/api-keys` and `{"name":"..."}`. The response includes the plaintext key once; only its SHA-256 hash is stored. `GET /api/v1/api-keys` lists safe metadata, and `DELETE /api/v1/api-keys/:id` revokes a key.
+
+Keys use the `sb_ask_` prefix. Ask routes will authenticate with `Authorization: Bearer <key>` through `requireApiKey("ask")` from `src/auth/api-key.ts`. API key routes call `requireOwner(request)`.
+
 ## Database
 
-The `facts` table is defined in `src/db/schema.ts`; its repository lives in `src/db/facts.ts`. Migration workflow:
+The `facts` and `api_keys` tables are defined in `src/db/schema.ts`; their repositories live in `src/db/facts.ts` and `src/db/api-keys.ts`. Migration workflow:
 
 ```bash
 npm run db:generate
@@ -89,7 +95,7 @@ Pure rules live in `src/core/facts/rules.ts`; thresholds live in `src/lib/config
 
 ## Fact service
 
-`src/core/facts/service.ts` validates inputs, applies the rules, and coordinates repository writes. It returns explicit outcomes for duplicates and invalid state transitions. Routes and the LLM are not wired yet.
+`src/core/facts/service.ts` validates inputs, applies the rules, and coordinates repository writes. It returns explicit outcomes for duplicates and invalid state transitions. Fact routes and the LLM are not wired yet.
 
 ## Scripts
 

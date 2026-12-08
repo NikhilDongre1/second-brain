@@ -20,7 +20,14 @@ describe('session tokens', () => {
 
   it('rejects a tampered token', async () => {
     const token = await createSessionToken(SECRET);
-    const tampered = `${token.slice(0, -1)}${token.endsWith('a') ? 'b' : 'a'}`;
+    const [header, payload, signature] = token.split('.');
+
+    if (!header || !payload || !signature) {
+      throw new Error('Expected a three-part token');
+    }
+
+    const tamperedSignature = `${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
+    const tampered = `${header}.${payload}.${tamperedSignature}`;
 
     await expect(verifySessionToken(tampered, SECRET)).resolves.toBeNull();
   });
