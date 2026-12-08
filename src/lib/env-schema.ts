@@ -5,10 +5,13 @@ export const runtimeEnvSchema = z.object({
   DATABASE_URL: z.url(),
   OWNER_PASSWORD_HASH: z
     .string()
-    .regex(/^scrypt\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/, 'Expected a scrypt hash'),
+    .regex(/^scrypt:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$/, 'Expected a scrypt hash'),
   SESSION_SECRET: z.string().min(32, 'Expected at least 32 characters'),
   UPSTASH_REDIS_REST_URL: z.url(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+  LLM_PROVIDER: z.literal('gemini').default('gemini'),
+  LLM_API_KEY: z.string().min(1),
+  LLM_MODEL: z.string().min(1),
 });
 
 export const migrationEnvSchema = z.object({

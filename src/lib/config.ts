@@ -22,4 +22,9 @@ export const config = {
       },
     },
   },
+  llm: {
+    timeoutMs: 20_000,
+    maxRetries: 2,
+    retryBaseDelayMs: 500,
+  },
 } as const;

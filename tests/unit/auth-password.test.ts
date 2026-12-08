@@ -8,7 +8,8 @@ describe('password hashing', () => {
   it('verifies a matching password', async () => {
     const hash = await hashPassword(PASSWORD);
 
-    expect(hash).toMatch(/^scrypt\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/);
+    expect(hash).toMatch(/^scrypt:[A-Za-z0-9_-]+:[A-Za-z0-9_-]+$/);
+    expect(hash).not.toContain('$');
     expect(hash).not.toContain(PASSWORD);
     await expect(verifyPassword(PASSWORD, hash)).resolves.toBe(true);
   });
@@ -31,10 +32,10 @@ describe('password hashing', () => {
   it('rejects malformed hashes', async () => {
     const malformed = [
       '',
-      'scrypt$salt',
-      'bcrypt$c2FsdA$aGFzaA',
-      'scrypt$$aGFzaA',
-      'scrypt$c2FsdA$',
+      'scrypt:salt',
+      'bcrypt:c2FsdA:aGFzaA',
+      'scrypt::aGFzaA',
+      'scrypt:c2FsdA:',
       'scrypt$c2FsdA$aGFzaA',
     ];
 

@@ -12,5 +12,5 @@ if (!password) {
   const salt = randomBytes(16);
   const key = await scryptAsync(password, salt, 64);
 
-  console.log(`scrypt$${salt.toString('base64url')}$${Buffer.from(key).toString('base64url')}`);
+  console.log(`scrypt:${salt.toString('base64url')}:${Buffer.from(key).toString('base64url')}`);
 }

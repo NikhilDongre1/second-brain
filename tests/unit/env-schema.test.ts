@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { parseMigrationEnv, parseRuntimeEnv } from '@/lib/env-schema';
 
 const DATABASE_URL = 'postgresql://user:password@localhost:5432/second_brain';
-const OWNER_PASSWORD_HASH = 'scrypt$c2FsdA$aGFzaA';
+const OWNER_PASSWORD_HASH = 'scrypt:c2FsdA:aGFzaA';
 const SESSION_SECRET = 'a'.repeat(32);
 const UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';
 const UPSTASH_REDIS_REST_TOKEN = 'token';
+const LLM_API_KEY = 'test-llm-key';
+const LLM_MODEL = 'gemini-test';
 
 const authEnv = {
   OWNER_PASSWORD_HASH,
@@ -15,13 +17,34 @@ const authEnv = {
   UPSTASH_REDIS_REST_TOKEN,
 };
 
-const runtimeEnv = { DATABASE_URL, ...authEnv };
+const llmEnv = {
+  LLM_PROVIDER: 'gemini' as const,
+  LLM_API_KEY,
+  LLM_MODEL,
+};
+
+const runtimeEnv = { DATABASE_URL, ...authEnv, ...llmEnv };
 
 describe('parseRuntimeEnv', () => {
   it('defaults NODE_ENV to development', () => {
     expect(parseRuntimeEnv(runtimeEnv)).toEqual({
       NODE_ENV: 'development',
       ...runtimeEnv,
+    });
+  });
+
+  it('defaults LLM_PROVIDER to gemini', () => {
+    const withoutProvider = {
+      DATABASE_URL,
+      ...authEnv,
+      LLM_API_KEY,
+      LLM_MODEL,
+    };
+
+    expect(parseRuntimeEnv(withoutProvider)).toEqual({
+      NODE_ENV: 'development',
+      ...withoutProvider,
+      LLM_PROVIDER: 'gemini',
     });
   });
 
@@ -48,6 +71,17 @@ describe('parseRuntimeEnv', () => {
 
   it('requires the auth configuration', () => {
     expect(() => parseRuntimeEnv({ DATABASE_URL })).toThrow(/OWNER_PASSWORD_HASH/);
+  });
+
+  it('requires the LLM configuration', () => {
+    expect(() => parseRuntimeEnv({ DATABASE_URL, ...authEnv, LLM_MODEL })).toThrow(/LLM_API_KEY/);
+    expect(() => parseRuntimeEnv({ DATABASE_URL, ...authEnv, LLM_API_KEY })).toThrow(/LLM_MODEL/);
+  });
+
+  it('rejects an unknown LLM provider', () => {
+    expect(() => parseRuntimeEnv({ ...runtimeEnv, LLM_PROVIDER: 'openai' })).toThrow(
+      /LLM_PROVIDER/,
+    );
   });
 
   it('rejects a short session secret', () => {

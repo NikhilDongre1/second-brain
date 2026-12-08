@@ -25,11 +25,11 @@ export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(SALT_BYTES);
   const key = await deriveKey(password, salt, KEY_LENGTH);
 
-  return `${SCHEME}$${salt.toString('base64url')}$${key.toString('base64url')}`;
+  return `${SCHEME}:${salt.toString('base64url')}:${key.toString('base64url')}`;
 }
 
 export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
-  const [scheme, saltText, hashText] = storedHash.split('$');
+  const [scheme, saltText, hashText] = storedHash.split(':');
 
   if (scheme !== SCHEME || !saltText || !hashText) {
     return false;
