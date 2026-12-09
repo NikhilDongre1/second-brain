@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { config } from '@/lib/config';
 
@@ -99,6 +99,20 @@ export async function listFactTextsByStatuses(statuses: FactStatus[]): Promise<s
     .where(inArray(facts.status, statuses));
 
   return rows.map((row) => row.text);
+}
+
+export async function recordFactUsage(ids: string[]): Promise<void> {
+  if (ids.length === 0) {
+    return;
+  }
+
+  await db
+    .update(facts)
+    .set({
+      useCount: sql`${facts.useCount} + 1`,
+      lastUsedAt: new Date(),
+    })
+    .where(inArray(facts.id, ids));
 }
 
 export async function updateFact(id: string, input: FactUpdate): Promise<Fact | null> {

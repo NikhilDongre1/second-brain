@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 5.1 — retrieval.** Owner login, API keys, the Gemini provider, prompts, remember, review, and scored full-text retrieval are in place. No ask answering or owner UI yet.
+Status: **Batch 5.2 — ask endpoints.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, and the public ask API are in place. No document ingestion or owner UI yet.
 
 ## Stack
 
@@ -79,7 +79,7 @@ Owner routes call `requireOwner(request)` from `src/auth/owner.ts`.
 
 Owner-managed keys are created with `POST /api/v1/api-keys` and `{"name":"..."}`. The response includes the plaintext key once; only its SHA-256 hash is stored. `GET /api/v1/api-keys` lists safe metadata, and `DELETE /api/v1/api-keys/:id` revokes a key.
 
-Keys use the `sb_ask_` prefix. Ask routes will authenticate with `Authorization: Bearer <key>` through `requireApiKey("ask")` from `src/auth/api-key.ts`. API key routes call `requireOwner(request)`.
+Keys use the `sb_ask_` prefix. `POST /api/v1/ask` authenticates with `Authorization: Bearer <key>` through `requireApiKey("ask")` from `src/auth/api-key.ts`. API key management routes call `requireOwner(request)`.
 
 ## LLM provider
 
@@ -133,6 +133,22 @@ Approve and reject return `409` for facts that are not pending. Edits are allowe
 Search runs in Postgres with `websearch_to_tsquery` and `ts_rank_cd` against the indexed `search` column. SQL always filters `status = active`; visibility is also filtered in SQL unless set to `all`.
 
 Facts are ranked with relevance, importance, recency, and usage. Weights and limits live in `src/lib/config.ts`. Recency uses `last_used_at`, falling back to `created_at`, with a configurable half-life.
+
+## Ask
+
+- `POST /api/v1/chat` is owner-only and searches all active facts.
+- `POST /api/v1/ask` requires an API key and searches public active facts only.
+
+Both accept `{"question":"..."}` and return:
+
+```json
+{
+  "answer": "I run marathons.",
+  "sources": ["fact-uuid"]
+}
+```
+
+The response uses the first-person answer prompt and the top retrieved facts. Retrieved facts get their `use_count` incremented and `last_used_at` updated. The public ask filters visibility in SQL, so private fact text never reaches the LLM. Generation failures return `502`.
 
 ## Database
 
