@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 4.2 — review queue.** Owner login, API keys, the Gemini provider, prompts, remember, and fact review endpoints are in place. No retrieval, ask answering, or owner UI yet.
+Status: **Batch 5.1 — retrieval.** Owner login, API keys, the Gemini provider, prompts, remember, review, and scored full-text retrieval are in place. No ask answering or owner UI yet.
 
 ## Stack
 
@@ -126,9 +126,17 @@ All review routes are owner-only:
 
 Approve and reject return `409` for facts that are not pending. Edits are allowed only for pending or active facts; use `"reason": null` to clear a reason.
 
+## Retrieval
+
+`findRelevantFacts(question, { visibility })` in `src/core/retrieval/service.ts` searches active facts and returns the top scored matches. Visibility is `public`, `private`, or `all`.
+
+Search runs in Postgres with `websearch_to_tsquery` and `ts_rank_cd` against the indexed `search` column. SQL always filters `status = active`; visibility is also filtered in SQL unless set to `all`.
+
+Facts are ranked with relevance, importance, recency, and usage. Weights and limits live in `src/lib/config.ts`. Recency uses `last_used_at`, falling back to `created_at`, with a configurable half-life.
+
 ## Database
 
-The `facts` and `api_keys` tables are defined in `src/db/schema.ts`; their repositories live in `src/db/facts.ts` and `src/db/api-keys.ts`. Migration workflow:
+The `facts` and `api_keys` tables are defined in `src/db/schema.ts`; their repositories live in `src/db/facts.ts`, `src/db/api-keys.ts`, and `src/db/retrieval.ts`. Migration workflow:
 
 ```bash
 npm run db:generate
@@ -144,7 +152,7 @@ Pure rules live in `src/core/facts/rules.ts`; thresholds live in `src/lib/config
 
 ## Fact service
 
-`src/core/facts/service.ts` validates inputs, applies the rules, and coordinates repository writes. It returns explicit outcomes for duplicates and invalid state transitions. Fact routes and the LLM are not wired yet.
+`src/core/facts/service.ts` validates inputs, applies the rules, and coordinates repository writes. It returns explicit outcomes for duplicates and invalid state transitions. Remember and review routes use this service.
 
 ## Scripts
 

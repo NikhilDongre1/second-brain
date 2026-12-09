@@ -25,6 +25,18 @@ export const config = {
       },
     },
   },
+  retrieval: {
+    weights: {
+      relevance: 0.5,
+      importance: 0.25,
+      recency: 0.15,
+      usage: 0.1,
+    },
+    recencyHalfLifeDays: 180,
+    usageCap: 10,
+    candidateLimit: 50,
+    resultLimit: 8,
+  },
   llm: {
     timeoutMs: 20_000,
     maxRetries: 2,
