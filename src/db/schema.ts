@@ -24,6 +24,7 @@ export const factSourceType = pgEnum('fact_source_type', ['chat', 'document']);
 export const factVisibility = pgEnum('fact_visibility', ['private', 'public']);
 export const factStatus = pgEnum('fact_status', ['pending', 'active', 'superseded', 'rejected']);
 export const apiKeyScope = pgEnum('api_key_scope', ['ask']);
+export const documentStatus = pgEnum('document_status', ['pending', 'processed', 'failed']);
 
 export const facts = pgTable(
   'facts',
@@ -79,6 +80,21 @@ export const apiKeys = pgTable(
   ],
 );
 
+export const documents = pgTable(
+  'documents',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    filename: text('filename').notNull(),
+    status: documentStatus('status').notNull().default('pending'),
+    extractedText: text('extracted_text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('documents_status_created_at_idx').on(table.status, table.createdAt),
+    index('documents_created_at_idx').on(table.createdAt),
+  ],
+);
+
 export type Fact = typeof facts.$inferSelect;
 export type NewFact = typeof facts.$inferInsert;
 export type FactSourceType = (typeof factSourceType.enumValues)[number];
@@ -87,3 +103,6 @@ export type FactStatus = (typeof factStatus.enumValues)[number];
 export type ApiKey = typeof apiKeys.$inferSelect;
 export type NewApiKey = typeof apiKeys.$inferInsert;
 export type ApiKeyScope = (typeof apiKeyScope.enumValues)[number];
+export type Document = typeof documents.$inferSelect;
+export type NewDocument = typeof documents.$inferInsert;
+export type DocumentStatus = (typeof documentStatus.enumValues)[number];

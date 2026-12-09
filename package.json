@@ -27,10 +27,12 @@
     "@upstash/redis": "^1.41.1",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.3.0",
+    "mammoth": "^1.13.1",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "unpdf": "^3.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

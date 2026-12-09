@@ -13,6 +13,10 @@ export const config = {
   remember: {
     maxTextLength: 20_000,
   },
+  documents: {
+    maxFileBytes: 4 * 1024 * 1024,
+    maxFileNameLength: 255,
+  },
   facts: {
     qualityGate: {
       active: {

@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 5.2 — ask endpoints.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, and the public ask API are in place. No document ingestion or owner UI yet.
+Status: **Batch 6.1 — document extraction.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, and PDF/DOCX/TXT upload extraction are in place. No document chunking, document fact extraction, or owner UI yet.
 
 ## Stack
 
@@ -11,6 +11,7 @@ Status: **Batch 5.2 — ask endpoints.** Owner login, API keys, the Gemini provi
 - Zod for input and environment validation
 - `jose` for signed owner sessions; Upstash Redis for login rate limiting
 - Gemini REST API behind our `LlmProvider` interface
+- `unpdf` for PDF and `mammoth` for DOCX extraction
 - Vitest for tests, ESLint + Prettier for quality
 - Vercel for deployment (Phase 10)
 
@@ -150,9 +151,27 @@ Both accept `{"question":"..."}` and return:
 
 The response uses the first-person answer prompt and the top retrieved facts. Retrieved facts get their `use_count` incremented and `last_used_at` updated. The public ask filters visibility in SQL, so private fact text never reaches the LLM. Generation failures return `502`.
 
+## Documents
+
+`POST /api/v1/documents` is owner-only and accepts a multipart form with a `file` field. It supports PDF, DOCX, and TXT files up to 4 MB, extracts the text, and stores the document with `pending` status for the next ingestion step.
+
+```json
+{
+  "document": {
+    "id": "document-uuid",
+    "filename": "resume.pdf",
+    "status": "pending",
+    "characterCount": 4821,
+    "createdAt": "2026-01-01T00:00:00.000Z"
+  }
+}
+```
+
+An empty file or invalid metadata returns `400`, an oversized file returns `413`, an unsupported type returns `415`, and a file that cannot be parsed returns `422`. Text extraction only; chunking and fact extraction from documents come next.
+
 ## Database
 
-The `facts` and `api_keys` tables are defined in `src/db/schema.ts`; their repositories live in `src/db/facts.ts`, `src/db/api-keys.ts`, and `src/db/retrieval.ts`. Migration workflow:
+The `facts`, `api_keys`, and `documents` tables are defined in `src/db/schema.ts`; their repositories live in `src/db/facts.ts`, `src/db/api-keys.ts`, `src/db/documents.ts`, and `src/db/retrieval.ts`. Migration workflow:
 
 ```bash
 npm run db:generate

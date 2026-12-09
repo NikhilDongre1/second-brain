@@ -15,6 +15,13 @@
       "when": 1796664550907,
       "tag": "0001_known_flatman",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796838492209,
+      "tag": "0002_little_chamber",
+      "breakpoints": true
     }
   ]
 }
