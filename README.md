@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 4.1 — remember flow.** Owner login, API keys, the Gemini provider, prompts, and the owner remember endpoint are in place. No review queue, retrieval, ask answering, or owner UI yet.
+Status: **Batch 4.2 — review queue.** Owner login, API keys, the Gemini provider, prompts, remember, and fact review endpoints are in place. No retrieval, ask answering, or owner UI yet.
 
 ## Stack
 
@@ -114,6 +114,17 @@ All prompts live in `src/llm/prompts/`.
 ```
 
 `saved` facts are active, `queued` facts are pending review, `rejected` facts failed the quality gate, and `duplicates` lists already-known texts that were skipped. Invalid model output returns `502`.
+
+## Review queue
+
+All review routes are owner-only:
+
+- `GET /api/v1/facts?status=pending` lists facts with optional `status`, `visibility`, `limit`, and `offset` filters.
+- `POST /api/v1/facts/:id/approve` moves a pending fact to active.
+- `POST /api/v1/facts/:id/reject` moves a pending fact to rejected.
+- `PATCH /api/v1/facts/:id` edits any of `text`, `importance`, `confidence`, `reason`, or `visibility`.
+
+Approve and reject return `409` for facts that are not pending. Edits are allowed only for pending or active facts; use `"reason": null` to clear a reason.
 
 ## Database
 

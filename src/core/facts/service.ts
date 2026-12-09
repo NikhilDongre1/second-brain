@@ -4,10 +4,12 @@ import {
   createFact,
   getFactById,
   listFactTextsByStatuses,
+  listFacts,
   setFactStatus,
   updateFact,
 } from '@/db/facts';
 import type { Fact, FactVisibility } from '@/db/schema';
+import { config } from '@/lib/config';
 
 import { buildSupersedePatch, evaluateQualityGate, isDuplicate } from './rules';
 
@@ -24,7 +26,70 @@ const candidateFactSchema = z.object({
 const idSchema = z.uuid();
 const visibilitySchema = z.enum(['private', 'public']);
 
+export const listFactsQuerySchema = z.object({
+  status: z.enum(['pending', 'active', 'superseded', 'rejected']).optional(),
+  visibility: visibilitySchema.optional(),
+  limit: z.coerce.number().int().min(1).max(config.pagination.maxLimit).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
+
+export const editFactSchema = z
+  .object({
+    text: z.string().trim().min(1).optional(),
+    importance: z.number().int().min(1).max(5).optional(),
+    confidence: z.number().min(0).max(1).optional(),
+    reason: z.string().trim().min(1).nullable().optional(),
+    visibility: visibilitySchema.optional(),
+  })
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    message: 'At least one field is required',
+  });
+
 export type CandidateFactInput = z.input<typeof candidateFactSchema>;
+export type ListFactsQueryInput = z.input<typeof listFactsQuerySchema>;
+export type EditFactInput = z.input<typeof editFactSchema>;
+
+export type SafeFact = Pick<
+  Fact,
+  | 'id'
+  | 'text'
+  | 'sourceType'
+  | 'sourceRef'
+  | 'visibility'
+  | 'importance'
+  | 'confidence'
+  | 'reason'
+  | 'status'
+  | 'supersededBy'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'lastUsedAt'
+  | 'useCount'
+>;
+
+export interface OwnerFactList {
+  items: SafeFact[];
+  total: number;
+}
+
+export function toSafeFact(fact: Fact): SafeFact {
+  return {
+    id: fact.id,
+    text: fact.text,
+    sourceType: fact.sourceType,
+    sourceRef: fact.sourceRef,
+    visibility: fact.visibility,
+    importance: fact.importance,
+    confidence: fact.confidence,
+    reason: fact.reason,
+    status: fact.status,
+    supersededBy: fact.supersededBy,
+    createdAt: fact.createdAt,
+    updatedAt: fact.updatedAt,
+    lastUsedAt: fact.lastUsedAt,
+    useCount: fact.useCount,
+  };
+}
 
 export type AddCandidateOutcome = { outcome: 'created'; fact: Fact } | { outcome: 'duplicate' };
 
@@ -61,6 +126,30 @@ export async function addCandidateFact(input: CandidateFactInput): Promise<AddCa
   });
 
   return { outcome: 'created', fact };
+}
+
+export async function listOwnerFacts(input: ListFactsQueryInput = {}): Promise<OwnerFactList> {
+  const query = listFactsQuerySchema.parse(input);
+  const result = await listFacts(query);
+
+  return { items: result.items.map(toSafeFact), total: result.total };
+}
+
+export async function editFact(idInput: string, input: EditFactInput): Promise<FactActionOutcome> {
+  const id = idSchema.parse(idInput);
+  const patch = editFactSchema.parse(input);
+  const fact = await getFactById(id);
+
+  if (!fact) {
+    return { outcome: 'not_found' };
+  }
+
+  if (fact.status !== 'active' && fact.status !== 'pending') {
+    return { outcome: 'invalid_status', fact };
+  }
+
+  const updated = await updateFact(id, patch);
+  return updated ? { outcome: 'updated', fact: updated } : { outcome: 'not_found' };
 }
 
 async function updateStatusIfPending(
