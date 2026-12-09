@@ -10,6 +10,9 @@ export const config = {
       windowSeconds: 15 * 60,
     },
   },
+  remember: {
+    maxTextLength: 20_000,
+  },
   facts: {
     qualityGate: {
       active: {

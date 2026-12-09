@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 3.2 — prompts.** Owner login, API keys, the Gemini provider, fact extraction, and first-person answer prompts are in place. No remember flow, retrieval, ask answering, or owner UI yet.
+Status: **Batch 4.1 — remember flow.** Owner login, API keys, the Gemini provider, prompts, and the owner remember endpoint are in place. No review queue, retrieval, ask answering, or owner UI yet.
 
 ## Stack
 
@@ -99,6 +99,21 @@ All prompts live in `src/llm/prompts/`.
 
 - `facts.ts` builds the fact-extraction prompt, validates model JSON with Zod, and returns `{ ok: true, facts }` or `{ ok: false, error }` for invalid output.
 - `answer.ts` builds a first-person prompt that uses only the supplied facts and falls back to “That's not in my notes.”
+
+## Remember
+
+`POST /api/v1/remember` is owner-only and accepts `{"text":"..."}` up to 20,000 characters. It extracts candidate facts with the LLM, applies the quality gate, stores them as private chat facts, and returns:
+
+```json
+{
+  "saved": [],
+  "queued": [],
+  "rejected": [],
+  "duplicates": []
+}
+```
+
+`saved` facts are active, `queued` facts are pending review, `rejected` facts failed the quality gate, and `duplicates` lists already-known texts that were skipped. Invalid model output returns `502`.
 
 ## Database
 
