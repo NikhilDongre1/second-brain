@@ -87,11 +87,13 @@ export const documents = pgTable(
     filename: text('filename').notNull(),
     status: documentStatus('status').notNull().default('pending'),
     extractedText: text('extracted_text').notNull(),
+    processedChunks: integer('processed_chunks').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('documents_status_created_at_idx').on(table.status, table.createdAt),
     index('documents_created_at_idx').on(table.createdAt),
+    check('documents_processed_chunks_check', sql`${table.processedChunks} >= 0`),
   ],
 );
 

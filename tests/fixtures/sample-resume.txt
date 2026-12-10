@@ -1,0 +1,27 @@
+Jordan Lee
+Pune, India | jordan.lee@example.com | github.com/jordanlee
+
+SUMMARY
+Software engineer with five years of experience building web applications. I focus on
+TypeScript, React, and Postgres. I enjoy turning ambiguous product ideas into small,
+reliable services.
+
+EXPERIENCE
+Senior Software Engineer, Acme Labs, 2023-present
+- Led the checkout redesign that reduced payment failures by 18 percent.
+- Built an internal design system used by four product teams.
+- Mentored three junior engineers through their first production launches.
+
+Software Engineer, Northstar Systems, 2020-2023
+- Migrated a legacy reporting service to Next.js and Postgres.
+- Added end-to-end tests that cut release regressions in half.
+- Automated weekly data exports for the operations team.
+
+EDUCATION
+B.Tech in Computer Science, Pune Institute of Technology, 2020
+
+SKILLS
+TypeScript, React, Next.js, Node.js, Postgres, Drizzle, Vitest, Playwright, AWS
+
+PROJECTS
+Personal knowledge vault that answers questions from reviewed, scored facts.

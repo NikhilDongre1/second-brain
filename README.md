@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 6.1 — document extraction.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, and PDF/DOCX/TXT upload extraction are in place. No document chunking, document fact extraction, or owner UI yet.
+Status: **Batch 6.2 — chunk and extract.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, PDF/DOCX/TXT upload extraction, and one-chunk document fact extraction are in place. No owner UI yet.
 
 ## Stack
 
@@ -167,7 +167,34 @@ The response uses the first-person answer prompt and the top retrieved facts. Re
 }
 ```
 
-An empty file or invalid metadata returns `400`, an oversized file returns `413`, an unsupported type returns `415`, and a file that cannot be parsed returns `422`. Text extraction only; chunking and fact extraction from documents come next.
+An empty file or invalid metadata returns `400`, an oversized file returns `413`, an unsupported type returns `415`, and a file that cannot be parsed returns `422`.
+
+`POST /api/v1/documents/:id/process` is owner-only and processes **one chunk per request**, keeping each call inside serverless limits. Text is split on paragraph boundaries into chunks of up to 4,000 characters. Each chunk is sent through the fact extraction prompt; every resulting fact is stored as `source_type = document`, private, and `pending` for review, even when it would normally pass the quality gate. Duplicate texts are skipped.
+
+```json
+{
+  "document": {
+    "id": "document-uuid",
+    "filename": "resume.pdf",
+    "status": "pending",
+    "processedChunks": 1,
+    "totalChunks": 3
+  },
+  "created": [
+    {
+      "id": "fact-uuid",
+      "text": "I led the checkout redesign.",
+      "status": "pending",
+      "importance": 5,
+      "confidence": 0.9,
+      "reason": "Shows impact."
+    }
+  ],
+  "duplicates": []
+}
+```
+
+Call the endpoint again until `processedChunks` reaches `totalChunks`; then the document status becomes `processed`. A missing document returns `404`, an already processed document returns `409`, and an LLM extraction failure returns `502` without advancing progress.
 
 ## Database
 

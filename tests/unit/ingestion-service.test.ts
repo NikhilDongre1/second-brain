@@ -15,6 +15,7 @@ function makeDocument(overrides: Partial<Document> = {}): Document {
     filename: 'sample.txt',
     status: 'pending',
     extractedText: 'Sample TXT fact.',
+    processedChunks: 0,
     createdAt: CREATED_AT,
     ...overrides,
   };

@@ -43,6 +43,7 @@ describe.skipIf(!databaseAvailable)('documents repository', () => {
     expect(document.filename).toBe(filename);
     expect(document.status).toBe('pending');
     expect(document.extractedText).toBe('Extracted document text.');
+    expect(document.processedChunks).toBe(0);
     expect(document.createdAt).toBeInstanceOf(Date);
     await expect(repository.getDocumentById(document.id)).resolves.toEqual(document);
   });

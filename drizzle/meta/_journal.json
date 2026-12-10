@@ -22,6 +22,13 @@
       "when": 1796838492209,
       "tag": "0002_little_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796840244229,
+      "tag": "0003_wet_xorn",
+      "breakpoints": true
     }
   ]
 }

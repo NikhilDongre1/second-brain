@@ -16,6 +16,7 @@ export const config = {
   documents: {
     maxFileBytes: 4 * 1024 * 1024,
     maxFileNameLength: 255,
+    chunkSizeChars: 4_000,
   },
   facts: {
     qualityGate: {

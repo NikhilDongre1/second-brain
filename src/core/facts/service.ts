@@ -91,6 +91,10 @@ export function toSafeFact(fact: Fact): SafeFact {
   };
 }
 
+export interface AddCandidateOptions {
+  forcePending?: boolean;
+}
+
 export type AddCandidateOutcome = { outcome: 'created'; fact: Fact } | { outcome: 'duplicate' };
 
 export type FactActionOutcome =
@@ -104,7 +108,10 @@ export type SupersedeOutcome =
   | { outcome: 'invalid_status'; fact: Fact }
   | { outcome: 'invalid_replacement'; replacement: Fact };
 
-export async function addCandidateFact(input: CandidateFactInput): Promise<AddCandidateOutcome> {
+export async function addCandidateFact(
+  input: CandidateFactInput,
+  options: AddCandidateOptions = {},
+): Promise<AddCandidateOutcome> {
   const candidate = candidateFactSchema.parse(input);
 
   // Terminal facts must not block learning the same text again later.
@@ -122,7 +129,7 @@ export async function addCandidateFact(input: CandidateFactInput): Promise<AddCa
     importance: candidate.importance,
     confidence: candidate.confidence,
     reason: candidate.reason ?? null,
-    status: evaluateQualityGate(candidate),
+    status: options.forcePending ? 'pending' : evaluateQualityGate(candidate),
   });
 
   return { outcome: 'created', fact };

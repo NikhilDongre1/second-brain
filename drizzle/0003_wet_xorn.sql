@@ -1,0 +1,2 @@
+ALTER TABLE "documents" ADD COLUMN "processed_chunks" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "documents" ADD CONSTRAINT "documents_processed_chunks_check" CHECK ("documents"."processed_chunks" >= 0);

@@ -32,6 +32,7 @@ function makeDocument(overrides: Partial<Document> = {}): Document {
     filename: 'notes.txt',
     status: 'pending',
     extractedText: 'Hello from a text file.',
+    processedChunks: 0,
     createdAt: CREATED_AT,
     ...overrides,
   };

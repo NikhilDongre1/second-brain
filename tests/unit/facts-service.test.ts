@@ -88,6 +88,26 @@ describe('addCandidateFact', () => {
     });
   });
 
+  it('forces a high-quality document fact to pending', async () => {
+    const created = makeFact({ status: 'pending', sourceType: 'document' });
+    vi.mocked(listFactTextsByStatuses).mockResolvedValue([]);
+    vi.mocked(createFact).mockResolvedValue(created);
+
+    await addCandidateFact(
+      {
+        ...baseCandidate,
+        sourceType: 'document',
+        importance: 5,
+        confidence: 1,
+      },
+      { forcePending: true },
+    );
+
+    expect(createFact).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceType: 'document', status: 'pending' }),
+    );
+  });
+
   it('creates a pending fact at borderline quality', async () => {
     const created = makeFact({ status: 'pending' });
     vi.mocked(listFactTextsByStatuses).mockResolvedValue([]);
