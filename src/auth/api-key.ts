@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { findActiveApiKeyByHash, touchApiKey } from '@/db/api-keys';
 import type { ApiKeyScope } from '@/db/schema';
+import { errorResponse } from '@/lib/http';
 
 export const API_KEY_PREFIX = 'sb_ask_';
 
@@ -47,16 +48,7 @@ export function extractBearerToken(request: Request): string | null {
 function unauthorized(): ApiKeyAuthorization {
   return {
     authorized: false,
-    response: Response.json(
-      { error: 'Unauthorized' },
-      {
-        status: 401,
-        headers: {
-          'cache-control': 'no-store',
-          'www-authenticate': 'Bearer',
-        },
-      },
-    ),
+    response: errorResponse('Unauthorized', 401, { 'www-authenticate': 'Bearer' }),
   };
 }
 

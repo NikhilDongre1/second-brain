@@ -1,4 +1,5 @@
 import { env } from '@/lib/env';
+import { errorResponse } from '@/lib/http';
 
 import { getCookie, SESSION_COOKIE_NAME } from './cookies';
 import { verifySessionToken, type OwnerSession } from './session';
@@ -9,10 +10,7 @@ export type OwnerAuthorization =
 function unauthorized(): OwnerAuthorization {
   return {
     authorized: false,
-    response: Response.json(
-      { error: 'Unauthorized' },
-      { status: 401, headers: { 'cache-control': 'no-store' } },
-    ),
+    response: errorResponse('Unauthorized', 401),
   };
 }
 

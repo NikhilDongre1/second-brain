@@ -34,6 +34,7 @@ describe('GET /api/v1/health', () => {
 
     expect(response.status).toBe(503);
     expect(body).toEqual({
+      error: 'Database unavailable',
       status: 'error',
       checks: { database: 'down' },
     });

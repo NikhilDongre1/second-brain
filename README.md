@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 7.1 — public API protections.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, PDF/DOCX/TXT upload extraction, one-chunk document fact extraction, CORS, and public API limits are in place. No owner UI yet.
+Status: **Batch 7.2 — logging and errors.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, PDF/DOCX/TXT upload extraction, document fact extraction, public API protections, structured logging, and consistent API errors are in place. No owner UI yet.
 
 ## Stack
 
@@ -169,6 +169,12 @@ The response uses the first-person answer prompt and the top retrieved facts. Re
 CORS allows only the origins listed in `ALLOWED_ORIGINS`. `OPTIONS /api/v1/ask` handles browser preflights.
 
 Public ask requests are limited to 30 per minute per API key, 20 per minute per IP, and 200 per UTC day globally. Exceeding a limit returns `429` with a friendly message and a `Retry-After` header. If the rate limiter is unavailable, the route returns `503` instead of allowing the request.
+
+### Logging and errors
+
+Server logs are single-line JSON objects with an event name, status, duration, and safe request metadata. Public ask logs use a keyed IP hash, never the raw IP or question text. Error logs include only the error name and safe code/status fields, never messages, API keys, passwords, or other secrets.
+
+API errors include one `error` string with `cache-control: no-store`. Unexpected failures return `500 {"error":"Internal server error"}` and a structured `error` log line.
 
 ## Documents
 

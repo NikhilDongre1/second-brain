@@ -186,6 +186,41 @@ describe('POST /api/v1/ask', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
   });
 
+  it('logs a hashed IP without the raw IP or question', async () => {
+    const question = 'What is my private medical history?';
+    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+
+    try {
+      const response = await ask(askRequest({ question }, { origin: ORIGIN, ip: IP }));
+
+      expect(response.status).toBe(200);
+
+      const line = consoleInfo.mock.calls.at(-1)?.[0];
+      expect(typeof line).toBe('string');
+
+      if (typeof line !== 'string') {
+        throw new Error('Expected a structured log line');
+      }
+
+      const record = JSON.parse(line) as Record<string, unknown>;
+      expect(record).toMatchObject({
+        level: 'info',
+        event: 'api.ask',
+        method: 'POST',
+        path: '/api/v1/ask',
+        apiKeyId: 'key-id',
+        status: 200,
+        questionLength: question.length,
+        historyCount: 0,
+      });
+      expect(record.ipHash).toMatch(/^[a-f0-9]{16}$/);
+      expect(line).not.toContain(IP);
+      expect(line).not.toContain(question);
+    } finally {
+      consoleInfo.mockRestore();
+    }
+  });
+
   it('rejects an empty question', async () => {
     const response = await ask(askRequest({ question: '   ' }));
 
@@ -220,6 +255,41 @@ describe('POST /api/v1/ask', () => {
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: 'Answer generation failed' });
+  });
+
+  it('returns a clean 500 and logs when an unexpected error escapes', async () => {
+    askQuestionMock.mockRejectedValue(new Error('database password leaked'));
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const response = await ask(
+        askRequest({ question: 'What do I run?' }, { origin: ORIGIN, ip: IP }),
+      );
+
+      expect(response.status).toBe(500);
+      expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+      expect(await response.json()).toEqual({ error: 'Internal server error' });
+
+      const line = consoleError.mock.calls.at(-1)?.[0];
+      expect(typeof line).toBe('string');
+
+      if (typeof line !== 'string') {
+        throw new Error('Expected a structured log line');
+      }
+
+      const record = JSON.parse(line) as Record<string, unknown>;
+      expect(record).toMatchObject({
+        level: 'error',
+        event: 'api.ask',
+        status: 500,
+        reason: 'unexpected_error',
+        errorName: 'Error',
+      });
+      expect(line).not.toContain('database password leaked');
+      expect(line).not.toContain(IP);
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
 

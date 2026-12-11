@@ -1,7 +1,6 @@
 import { requireOwner } from '@/auth/owner';
 import { ingestDocument, type IngestOutcome } from '@/core/ingestion/service';
-
-const NO_STORE = { 'cache-control': 'no-store' };
+import { errorResponse, handleRouteError, jsonResponse } from '@/lib/http';
 
 const ERROR_RESPONSES: Record<
   Extract<IngestOutcome, { ok: false }>['error'],
@@ -14,40 +13,40 @@ const ERROR_RESPONSES: Record<
   extraction_failed: { status: 422, message: 'Could not extract text' },
 };
 
-function json(body: unknown, status = 200): Response {
-  return Response.json(body, { status, headers: NO_STORE });
-}
-
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = await requireOwner(request);
-
-  if (!auth.authorized) {
-    return auth.response;
-  }
-
-  let form: FormData;
-
   try {
-    form = await request.formData();
-  } catch {
-    return json({ error: 'Invalid request' }, 400);
+    const auth = await requireOwner(request);
+
+    if (!auth.authorized) {
+      return auth.response;
+    }
+
+    let form: FormData;
+
+    try {
+      form = await request.formData();
+    } catch {
+      return errorResponse('Invalid request', 400);
+    }
+
+    const file = form.get('file');
+
+    if (!(file instanceof File)) {
+      return errorResponse('A file is required', 400);
+    }
+
+    const outcome = await ingestDocument(file);
+
+    if (!outcome.ok) {
+      const response = ERROR_RESPONSES[outcome.error];
+      return errorResponse(response.message, response.status);
+    }
+
+    return jsonResponse({ document: outcome.document }, 201);
+  } catch (error) {
+    return handleRouteError('api.documents.create', request, error);
   }
-
-  const file = form.get('file');
-
-  if (!(file instanceof File)) {
-    return json({ error: 'A file is required' }, 400);
-  }
-
-  const outcome = await ingestDocument(file);
-
-  if (!outcome.ok) {
-    const response = ERROR_RESPONSES[outcome.error];
-    return json({ error: response.message }, response.status);
-  }
-
-  return json({ document: outcome.document }, 201);
 }

@@ -1,13 +1,18 @@
 import { requireOwner } from '@/auth/owner';
+import { handleRouteError, jsonResponse } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request): Promise<Response> {
-  const auth = await requireOwner(request);
+  try {
+    const auth = await requireOwner(request);
 
-  if (!auth.authorized) {
-    return auth.response;
+    if (!auth.authorized) {
+      return auth.response;
+    }
+
+    return jsonResponse({ authenticated: true });
+  } catch (error) {
+    return handleRouteError('api.auth.session', request, error);
   }
-
-  return Response.json({ authenticated: true }, { headers: { 'cache-control': 'no-store' } });
 }

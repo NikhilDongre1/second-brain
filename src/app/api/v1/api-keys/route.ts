@@ -1,46 +1,49 @@
-import { requireOwner } from '@/auth/owner';
 import { createApiKeySchema, createOwnerApiKey, listOwnerApiKeys } from '@/auth/api-key-service';
-
-const NO_STORE = { 'cache-control': 'no-store' };
-
-function json(body: unknown, status = 200): Response {
-  return Response.json(body, { status, headers: NO_STORE });
-}
+import { requireOwner } from '@/auth/owner';
+import { errorResponse, handleRouteError, jsonResponse } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request): Promise<Response> {
-  const auth = await requireOwner(request);
+  try {
+    const auth = await requireOwner(request);
 
-  if (!auth.authorized) {
-    return auth.response;
+    if (!auth.authorized) {
+      return auth.response;
+    }
+
+    return jsonResponse({ items: await listOwnerApiKeys() });
+  } catch (error) {
+    return handleRouteError('api.api_keys.list', request, error);
   }
-
-  return json({ items: await listOwnerApiKeys() });
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const auth = await requireOwner(request);
-
-  if (!auth.authorized) {
-    return auth.response;
-  }
-
-  let body: unknown;
-
   try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Invalid request' }, 400);
+    const auth = await requireOwner(request);
+
+    if (!auth.authorized) {
+      return auth.response;
+    }
+
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid request', 400);
+    }
+
+    const parsed = createApiKeySchema.safeParse(body);
+
+    if (!parsed.success) {
+      return errorResponse('Invalid request', 400);
+    }
+
+    const created = await createOwnerApiKey(parsed.data);
+    return jsonResponse({ apiKey: created.apiKey, key: created.key }, 201);
+  } catch (error) {
+    return handleRouteError('api.api_keys.create', request, error);
   }
-
-  const parsed = createApiKeySchema.safeParse(body);
-
-  if (!parsed.success) {
-    return json({ error: 'Invalid request' }, 400);
-  }
-
-  const created = await createOwnerApiKey(parsed.data);
-  return json({ apiKey: created.apiKey, key: created.key }, 201);
 }
