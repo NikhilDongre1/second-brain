@@ -1,0 +1,79 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-parchment);
+}
+
+.top {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+
+.brand {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.224px;
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: var(--space-lg) var(--space-lg) var(--space-section);
+}
+
+.card {
+  width: min(100%, 480px);
+  padding: var(--space-xxl);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+}
+
+.cardHeader {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.cardHeader p {
+  color: var(--color-ink-muted-80);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-md);
+  margin-top: var(--space-xl);
+}
+
+.submit {
+  width: 100%;
+}
+
+.legal {
+  margin-top: var(--space-lg);
+  color: var(--color-ink-muted-48);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.12px;
+}
+
+@media (max-width: 640px) {
+  .top {
+    padding: var(--space-md);
+  }
+
+  .body {
+    padding: var(--space-md) var(--space-md) var(--space-xxl);
+    align-items: start;
+  }
+
+  .card {
+    padding: var(--space-xl) var(--space-lg);
+  }
+}

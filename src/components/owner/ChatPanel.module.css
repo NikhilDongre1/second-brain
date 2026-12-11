@@ -1,0 +1,234 @@
+.wrapper {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xxs);
+  width: fit-content;
+  padding: var(--space-xxs);
+  background: var(--color-parchment);
+  border-radius: var(--radius-pill);
+}
+
+.mode {
+  min-height: 44px;
+  padding: 8px 18px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-muted-80);
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+}
+
+.modeActive {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.thread {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.message {
+  max-width: min(720px, 88%);
+  padding: 18px 22px;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+}
+
+.user {
+  justify-self: end;
+  background: var(--color-pearl);
+  border-color: var(--color-hairline);
+}
+
+.assistant {
+  justify-self: start;
+}
+
+.role {
+  margin-bottom: 6px;
+  color: var(--color-ink-muted-48);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.12px;
+}
+
+.messageText {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sources {
+  margin-top: var(--space-sm);
+  color: var(--color-ink-muted-48);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.12px;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xxl) var(--space-lg);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.empty h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: 0.196px;
+}
+
+.empty p {
+  max-width: 52ch;
+  color: var(--color-ink-muted-80);
+}
+
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.prompt {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--color-pearl);
+  border: 1px solid var(--color-divider-soft);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted-80);
+  font-size: 14px;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+  text-align: left;
+  white-space: normal;
+}
+
+.composer {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+}
+
+.composerFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.count {
+  color: var(--color-ink-muted-48);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.12px;
+}
+
+.teach {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.result {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+}
+
+.resultHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.resultGroups {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.resultGroup {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.resultGroupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-divider-soft);
+}
+
+.resultGroupHead h3 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.29;
+  letter-spacing: -0.224px;
+}
+
+.resultGroupHead span {
+  color: var(--color-ink-muted-48);
+  font-size: 12px;
+}
+
+.resultItems {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.resultItem {
+  padding: var(--space-sm) 14px;
+  background: var(--color-parchment);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.43;
+  letter-spacing: -0.224px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .message {
+    max-width: 100%;
+  }
+
+  .empty {
+    padding: var(--space-xl) var(--space-md);
+  }
+
+  .empty h2 {
+    font-size: 24px;
+  }
+}

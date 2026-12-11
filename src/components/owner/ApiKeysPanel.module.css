@@ -1,0 +1,103 @@
+.stack {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.createCard {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.createFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.secretCard {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.secretHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.secretKey {
+  padding: var(--space-sm) var(--space-md);
+  overflow-wrap: anywhere;
+  background: var(--color-tile-3);
+  border: 1px solid var(--color-hairline-on-dark);
+  border-radius: var(--radius-md);
+  color: var(--color-body-on-dark);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.43;
+  letter-spacing: 0;
+  word-break: break-all;
+}
+
+.secretActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.copyStatus {
+  color: var(--color-body-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.12px;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.keyCard {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.keyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.keyName {
+  overflow-wrap: anywhere;
+}
+
+.revokeConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-divider-soft);
+}
+
+.revokeNote {
+  margin-right: auto;
+  color: var(--color-ink-muted-48);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: -0.12px;
+}
+
+@media (max-width: 640px) {
+  .revokeNote {
+    width: 100%;
+  }
+}

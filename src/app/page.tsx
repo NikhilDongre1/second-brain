@@ -1,8 +1,5 @@
-export default function Home() {
-  return (
-    <main>
-      <h1>Second Brain</h1>
-      <p>Personal knowledge vault and API.</p>
-    </main>
-  );
+import { redirect } from 'next/navigation';
+
+export default function HomePage() {
+  redirect('/chat');
 }

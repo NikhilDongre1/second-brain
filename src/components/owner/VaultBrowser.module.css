@@ -1,0 +1,56 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.filter {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 180px;
+}
+
+.summary {
+  margin-left: auto;
+  color: var(--color-ink-muted-48);
+  font-size: 14px;
+  line-height: 1.43;
+  letter-spacing: -0.224px;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.factHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+@media (max-width: 640px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .filter {
+    min-width: 0;
+  }
+
+  .summary {
+    margin-left: 0;
+  }
+}

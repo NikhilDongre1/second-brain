@@ -2,7 +2,7 @@
 
 A personal knowledge vault with a public, first-person Q&A API.
 
-Status: **Batch 7.2 — logging and errors.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, PDF/DOCX/TXT upload extraction, document fact extraction, public API protections, structured logging, and consistent API errors are in place. No owner UI yet.
+Status: **Batch 8.1 — owner UI.** Owner login, API keys, the Gemini provider, prompts, remember, review, retrieval, owner chat, the public ask API, PDF/DOCX/TXT upload extraction, document fact extraction, public API protections, structured logging, consistent API errors, and the owner UI are in place.
 
 ## Stack
 
@@ -66,6 +66,19 @@ curl http://localhost:3000/api/v1/health
 ```
 
 A healthy response is `{"status":"ok","checks":{"database":"ok"}}`; a database failure returns `503` with `{"status":"error","checks":{"database":"down"}}`.
+
+## Owner UI
+
+The private owner workspace lives at `/login` and `/chat`; every owner page is guarded by the signed session cookie.
+
+- `/login` — owner password sign-in.
+- `/chat` — ask the vault or teach it new text; taught facts pass through the same quality gate.
+- `/vault` — browse facts with importance, confidence, and usage scores, plus status/visibility filters.
+- `/review` — approve, reject, edit, and publish pending facts. Publishing is confirmed before a fact can reach the public API.
+- `/upload` — upload PDF/DOCX/TXT files and process one chunk per request until complete.
+- `/api-keys` — create keys, copy the one-time secret, and revoke existing keys.
+
+The UI is plain CSS with shared design tokens in `src/app/globals.css`, following `design.md`. Every data screen has loading, empty, and error states.
 
 ## Owner auth
 
@@ -264,12 +277,13 @@ Pure rules live in `src/core/facts/rules.ts`; thresholds live in `src/lib/config
 
 ```
 src/
-  app/          Next.js routes and pages only
+  app/          Next.js routes and owner pages only
+  components/   Owner UI components and page styles
   core/         Business logic (facts, retrieval, ask, ingestion)
   llm/          Provider interface, implementation, prompts
   db/           Schema, client, repositories
-  auth/         Owner session and API keys
-  lib/          Config, errors, logging, rate limiting
+  auth/         Owner session, current owner, API keys
+  lib/          Config, errors, logging, rate limiting, browser API client
 tests/          Unit and integration tests
 docs/decisions/ Decision records
 ```
