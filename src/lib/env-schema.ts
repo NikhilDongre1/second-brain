@@ -9,6 +9,7 @@ export const runtimeEnvSchema = z.object({
   SESSION_SECRET: z.string().min(32, 'Expected at least 32 characters'),
   UPSTASH_REDIS_REST_URL: z.url(),
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+  ALLOWED_ORIGINS: z.string().default(''),
   LLM_PROVIDER: z.literal('gemini').default('gemini'),
   LLM_API_KEY: z.string().min(1),
   LLM_MODEL: z.string().min(1),

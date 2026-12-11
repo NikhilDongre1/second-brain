@@ -5,6 +5,7 @@ import { verifyPassword } from '@/auth/password';
 import { createSessionToken } from '@/auth/session';
 import { env } from '@/lib/env';
 import { checkLoginRateLimit, type LoginRateLimitResult } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/request';
 
 const loginSchema = z.object({
   password: z.string().min(1).max(1024),
@@ -14,17 +15,6 @@ const NO_STORE = { 'cache-control': 'no-store' };
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(body, { status, headers: { ...NO_STORE, ...headers } });
-}
-
-function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  const firstForwarded = forwarded?.split(',')[0]?.trim();
-
-  if (firstForwarded) {
-    return firstForwarded;
-  }
-
-  return request.headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
 export const dynamic = 'force-dynamic';

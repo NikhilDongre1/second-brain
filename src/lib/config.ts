@@ -13,6 +13,25 @@ export const config = {
   remember: {
     maxTextLength: 20_000,
   },
+  publicApi: {
+    maxQuestionLength: 2_000,
+    maxHistoryMessages: 10,
+    maxHistoryMessageLength: 2_000,
+    maxOutputTokens: 500,
+    rateLimit: {
+      perKey: {
+        maxRequests: 30,
+        windowSeconds: 60,
+      },
+      perIp: {
+        maxRequests: 20,
+        windowSeconds: 60,
+      },
+      daily: {
+        maxRequests: 200,
+      },
+    },
+  },
   documents: {
     maxFileBytes: 4 * 1024 * 1024,
     maxFileNameLength: 255,

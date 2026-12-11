@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { testEnv, authorizeAsk } = vi.hoisted(() => ({
-  testEnv: { SESSION_SECRET: 'test-session-secret-with-at-least-32-characters' },
+const { testEnv, authorizeAsk, checkPublicAskRateLimit } = vi.hoisted(() => ({
+  testEnv: {
+    SESSION_SECRET: 'test-session-secret-with-at-least-32-characters',
+    ALLOWED_ORIGINS: 'https://portfolio.example',
+  },
   authorizeAsk: vi.fn(),
+  checkPublicAskRateLimit: vi.fn(),
 }));
 
 vi.mock('@/lib/env', () => ({ env: testEnv }));
+vi.mock('@/lib/rate-limit', () => ({ checkPublicAskRateLimit }));
 vi.mock('@/auth/api-key', () => ({ requireApiKey: () => authorizeAsk }));
 vi.mock('@/llm', () => ({ getLlmProvider: vi.fn() }));
 vi.mock('@/db/retrieval', () => ({ searchActiveFacts: vi.fn() }));
@@ -15,23 +20,41 @@ vi.mock('@/core/ask/service', async (importOriginal) => {
   return { ...actual, askQuestion: vi.fn() };
 });
 
-import { POST as ask } from '@/app/api/v1/ask/route';
+import { OPTIONS, POST as ask } from '@/app/api/v1/ask/route';
 import { POST as chat } from '@/app/api/v1/chat/route';
 import { createSessionToken } from '@/auth/session';
 import { askQuestion } from '@/core/ask/service';
+import { config } from '@/lib/config';
 
 const ASK_URL = 'http://localhost/api/v1/ask';
 const CHAT_URL = 'http://localhost/api/v1/chat';
+const ORIGIN = 'https://portfolio.example';
+const IP = '203.0.113.10';
 
 interface AnswerBody {
   answer: string;
   sources: string[];
 }
 
-function askRequest(body: unknown): Request {
+interface RequestOptions {
+  origin?: string;
+  ip?: string;
+}
+
+function askRequest(body: unknown, options: RequestOptions = {}): Request {
+  const headers = new Headers({ 'content-type': 'application/json' });
+
+  if (options.origin) {
+    headers.set('origin', options.origin);
+  }
+
+  if (options.ip) {
+    headers.set('x-forwarded-for', options.ip);
+  }
+
   return new Request(ASK_URL, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
 }
@@ -49,13 +72,30 @@ async function ownerRequest(url: string, body: unknown): Promise<Request> {
   });
 }
 
+function optionsRequest(origin: string): Request {
+  return new Request(ASK_URL, {
+    method: 'OPTIONS',
+    headers: {
+      origin,
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'authorization, content-type',
+    },
+  });
+}
+
 const askQuestionMock = vi.mocked(askQuestion);
+const checkPublicAskRateLimitMock = vi.mocked(checkPublicAskRateLimit);
 
 beforeEach(() => {
   vi.resetAllMocks();
   authorizeAsk.mockResolvedValue({
     authorized: true,
     apiKey: { id: 'key-id', name: 'Portfolio', scope: 'ask' },
+  });
+  checkPublicAskRateLimitMock.mockResolvedValue({
+    allowed: true,
+    retryAfterSeconds: 0,
+    reason: null,
   });
   askQuestionMock.mockResolvedValue({
     ok: true,
@@ -64,7 +104,7 @@ beforeEach(() => {
 });
 
 describe('POST /api/v1/ask', () => {
-  it('requires an API key', async () => {
+  it('requires an API key before rate limiting', async () => {
     authorizeAsk.mockResolvedValue({
       authorized: false,
       response: Response.json({ error: 'Unauthorized' }, { status: 401 }),
@@ -73,6 +113,58 @@ describe('POST /api/v1/ask', () => {
     const response = await ask(askRequest({ question: 'What do I run?' }));
 
     expect(response.status).toBe(401);
+    expect(checkPublicAskRateLimitMock).not.toHaveBeenCalled();
+    expect(askQuestionMock).not.toHaveBeenCalled();
+  });
+
+  it('adds CORS headers to auth failures for allowed origins', async () => {
+    authorizeAsk.mockResolvedValue({
+      authorized: false,
+      response: Response.json({ error: 'Unauthorized' }, { status: 401 }),
+    });
+
+    const response = await ask(askRequest({ question: 'What do I run?' }, { origin: ORIGIN }));
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+  });
+
+  it('enforces the per-key, per-IP, and daily limits', async () => {
+    const response = await ask(
+      askRequest({ question: 'What do I run?' }, { origin: ORIGIN, ip: IP }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(checkPublicAskRateLimitMock).toHaveBeenCalledWith({
+      apiKeyId: 'key-id',
+      ip: IP,
+    });
+  });
+
+  it('returns a friendly 429 when a rate limit is exceeded', async () => {
+    checkPublicAskRateLimitMock.mockResolvedValue({
+      allowed: false,
+      retryAfterSeconds: 42,
+      reason: 'ip',
+    });
+
+    const response = await ask(askRequest({ question: 'What do I run?' }));
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('42');
+    expect(await response.json()).toEqual({
+      error: 'Too many requests. Please try again later.',
+    });
+    expect(askQuestionMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when the rate limiter is unavailable', async () => {
+    checkPublicAskRateLimitMock.mockRejectedValue(new Error('Redis unavailable'));
+
+    const response = await ask(askRequest({ question: 'What do I run?' }));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'Ask temporarily unavailable' });
     expect(askQuestionMock).not.toHaveBeenCalled();
   });
 
@@ -83,13 +175,39 @@ describe('POST /api/v1/ask', () => {
     expect(response.status).toBe(200);
     expect(body).toEqual({ answer: 'I run marathons.', sources: ['source-id'] });
     expect(askQuestionMock).toHaveBeenCalledWith(
-      { question: 'What do I run?' },
+      { question: 'What do I run?', history: [] },
       { visibility: 'public' },
     );
   });
 
+  it('adds CORS headers to successful responses', async () => {
+    const response = await ask(askRequest({ question: 'What do I run?' }, { origin: ORIGIN }));
+
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+  });
+
   it('rejects an empty question', async () => {
     const response = await ask(askRequest({ question: '   ' }));
+
+    expect(response.status).toBe(400);
+    expect(askQuestionMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a question over the limit', async () => {
+    const response = await ask(
+      askRequest({ question: 'a'.repeat(config.publicApi.maxQuestionLength + 1) }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(askQuestionMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects history over the limit', async () => {
+    const history = Array.from({ length: config.publicApi.maxHistoryMessages + 1 }, () => ({
+      role: 'user',
+      content: 'Earlier question',
+    }));
+    const response = await ask(askRequest({ question: 'What do I run?', history }));
 
     expect(response.status).toBe(400);
     expect(askQuestionMock).not.toHaveBeenCalled();
@@ -102,6 +220,23 @@ describe('POST /api/v1/ask', () => {
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: 'Answer generation failed' });
+  });
+});
+
+describe('OPTIONS /api/v1/ask', () => {
+  it('returns a preflight response for an allowed origin', async () => {
+    const response = await OPTIONS(optionsRequest(ORIGIN));
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(response.headers.get('access-control-allow-methods')).toBe('POST, OPTIONS');
+  });
+
+  it('does not allow an unconfigured origin', async () => {
+    const response = await OPTIONS(optionsRequest('https://evil.example'));
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBeNull();
   });
 });
 
@@ -120,7 +255,7 @@ describe('POST /api/v1/chat', () => {
     expect(response.status).toBe(200);
     expect(body).toEqual({ answer: 'I run marathons.', sources: ['source-id'] });
     expect(askQuestionMock).toHaveBeenCalledWith(
-      { question: 'What do I run?' },
+      { question: 'What do I run?', history: [] },
       { visibility: 'all' },
     );
   });

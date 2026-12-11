@@ -9,6 +9,7 @@ const UPSTASH_REDIS_REST_URL = 'https://example.upstash.io';
 const UPSTASH_REDIS_REST_TOKEN = 'token';
 const LLM_API_KEY = 'test-llm-key';
 const LLM_MODEL = 'gemini-test';
+const ALLOWED_ORIGINS = 'https://portfolio.example,https://www.portfolio.example';
 
 const authEnv = {
   OWNER_PASSWORD_HASH,
@@ -23,7 +24,7 @@ const llmEnv = {
   LLM_MODEL,
 };
 
-const runtimeEnv = { DATABASE_URL, ...authEnv, ...llmEnv };
+const runtimeEnv = { DATABASE_URL, ...authEnv, ...llmEnv, ALLOWED_ORIGINS };
 
 describe('parseRuntimeEnv', () => {
   it('defaults NODE_ENV to development', () => {
@@ -33,12 +34,23 @@ describe('parseRuntimeEnv', () => {
     });
   });
 
+  it('defaults ALLOWED_ORIGINS to empty', () => {
+    const withoutOrigins = {
+      DATABASE_URL,
+      ...authEnv,
+      ...llmEnv,
+    };
+
+    expect(parseRuntimeEnv(withoutOrigins).ALLOWED_ORIGINS).toBe('');
+  });
+
   it('defaults LLM_PROVIDER to gemini', () => {
     const withoutProvider = {
       DATABASE_URL,
       ...authEnv,
       LLM_API_KEY,
       LLM_MODEL,
+      ALLOWED_ORIGINS,
     };
 
     expect(parseRuntimeEnv(withoutProvider)).toEqual({
